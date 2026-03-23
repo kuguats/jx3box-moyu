@@ -1,0 +1,84 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>等团摸鱼局</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">剑三等团消遣</p>
+        <h1>等团摸鱼局</h1>
+        <p class="hero-text">
+          进团以后先别急着发呆。这里放了几款低门槛、纯前端、容易上头的小游戏，专门拿来打发组人、补人、等老板、等指挥的碎片时间。
+        </p>
+      </div>
+      <div class="hero-card">
+        <div class="hero-stat">
+          <span>当前模式</span>
+          <strong id="active-title">手速打地鼠</strong>
+        </div>
+        <div class="hero-stat">
+          <span id="session-label">本模式局数</span>
+          <strong id="session-count">0</strong>
+        </div>
+        <div class="hero-stat">
+          <span id="global-best-label">本模式纪录</span>
+          <strong id="global-best">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="game-menu" id="game-menu"></aside>
+
+      <section class="game-stage">
+        <div class="game-topbar">
+          <p class="section-label topbar-label">当前小游戏</p>
+          <div class="topbar-main">
+            <h2 id="game-name">手速打地鼠</h2>
+            <div class="controls topbar-controls">
+              <button class="primary-button" id="primary-action">开始</button>
+              <button class="secondary-button" id="secondary-action">规则</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="game-description" id="game-description"></p>
+
+        <div class="scoreboard">
+          <div class="score-item">
+            <span>本局</span>
+            <strong class="score-value" id="score-current">0</strong>
+          </div>
+          <div class="score-item">
+            <span>最佳</span>
+            <strong class="score-value" id="score-best">0</strong>
+          </div>
+          <div class="score-item">
+            <span>剩余时间</span>
+            <strong class="score-value" id="score-time">0</strong>
+          </div>
+          <div class="score-item">
+            <span>状态</span>
+            <strong class="score-value" id="score-status">待命</strong>
+          </div>
+        </div>
+
+        <section class="play-area" id="play-area"></section>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">
+    <div class="toast-text" id="toast-text"></div>
+  </div>
+  <script src="./script.js"></script>
+</body>
+</html>

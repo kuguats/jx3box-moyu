@@ -3,6 +3,7 @@ import { createMoleGame } from "./games/mole";
 import { createStackGame } from "./games/stack";
 import { createLaneGame } from "./games/lane";
 import { createGuessGame } from "./games/guess";
+import { createSortGame } from "./games/sort";
 
 export function initWaitingRoom(elements) {
   const STORAGE_KEY = "jx3-waiting-room-scores";
@@ -229,7 +230,8 @@ export function initWaitingRoom(elements) {
     mole: createMoleGame(gameContext),
     stack: createStackGame(gameContext),
     lane: createLaneGame(gameContext),
-    guess: createGuessGame(gameContext)
+    guess: createGuessGame(gameContext),
+    sort: createSortGame(gameContext)
   };
 
   function renderMenu() {

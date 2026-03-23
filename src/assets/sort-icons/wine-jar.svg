@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="frameWood" x1="14" y1="12" x2="49" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8b5f35"/>
+      <stop offset="100%" stop-color="#5f3d22"/>
+    </linearGradient>
+    <linearGradient id="beadLight" x1="18" y1="20" x2="42" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ebc67d"/>
+      <stop offset="100%" stop-color="#b37a32"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-8 32 32)">
+    <rect x="15" y="14" width="34" height="36" rx="2.5" fill="none" stroke="url(#frameWood)" stroke-width="3"/>
+    <path d="M18.5 21H45.5M18.5 31.5H45.5M18.5 42H45.5" stroke="#6b4527" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M24 17.5V46.5M32 17.5V46.5M40 17.5V46.5" stroke="#6b4527" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="21.4" cy="21" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="27" cy="21" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="37" cy="21" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="42.6" cy="21" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="21.4" cy="31.5" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="27" cy="31.5" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="37" cy="31.5" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="42.6" cy="31.5" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="21.4" cy="42" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="27" cy="42" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="37" cy="42" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+    <circle cx="42.6" cy="42" r="2.7" fill="url(#beadLight)" stroke="#8b5d28" stroke-width="1"/>
+  </g>
+</svg>

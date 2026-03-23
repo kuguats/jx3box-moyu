@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="fanLeaf" x1="14" y1="16" x2="49" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff9ee"/>
+      <stop offset="55%" stop-color="#f1e1bf"/>
+      <stop offset="100%" stop-color="#d6b37b"/>
+    </linearGradient>
+    <linearGradient id="fanRib" x1="30" y1="45" x2="37" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8e623a"/>
+      <stop offset="100%" stop-color="#5e3d23"/>
+    </linearGradient>
+    <linearGradient id="fanCap" x1="28" y1="47" x2="36" y2="53" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d8b57a"/>
+      <stop offset="100%" stop-color="#a87a39"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 49C24.9 49 18.5 46.8 13.5 42.7C10.6 40.3 9 37.9 9 35.8C9 30.7 19.2 18.2 32 18.2C44.8 18.2 55 30.7 55 35.8C55 37.9 53.4 40.3 50.5 42.7C45.5 46.8 39.1 49 32 49Z" fill="url(#fanLeaf)" stroke="#8f6b3d" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M32 48.6C27.1 48.6 22.5 47.5 18.4 45.3C22 39.2 26.6 32.7 32 26C37.4 32.7 42 39.2 45.6 45.3C41.5 47.5 36.9 48.6 32 48.6Z" fill="#fffdf7" opacity="0.7"/>
+  <path d="M32 18.8V49.4" stroke="#9b7646" stroke-width="1.35" stroke-linecap="round"/>
+  <path d="M23.3 20.8L29.8 48.4" stroke="#a37d4d" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M40.7 20.8L34.2 48.4" stroke="#a37d4d" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M16.8 26L27.6 47.2" stroke="#a37d4d" stroke-width="1.05" stroke-linecap="round"/>
+  <path d="M47.2 26L36.4 47.2" stroke="#a37d4d" stroke-width="1.05" stroke-linecap="round"/>
+  <path d="M12.7 33.1L25.8 46.2" stroke="#a37d4d" stroke-width="0.95" stroke-linecap="round"/>
+  <path d="M51.3 33.1L38.2 46.2" stroke="#a37d4d" stroke-width="0.95" stroke-linecap="round"/>
+  <path d="M23 27.2C26.2 24.9 29 23.9 32 23.9C35 23.9 37.8 24.9 41 27.2" fill="none" stroke="#ffffff" stroke-width="1.25" stroke-linecap="round" opacity="0.85"/>
+  <path d="M30.5 48.4H33.5V56.2H30.5Z" fill="url(#fanRib)" stroke="#5e3d23" stroke-width="1.2" stroke-linejoin="round"/>
+  <circle cx="32" cy="49.4" r="2.4" fill="url(#fanCap)" stroke="#8b6631" stroke-width="1"/>
+</svg>

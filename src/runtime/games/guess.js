@@ -147,7 +147,7 @@ export function createGuessGame(context) {
 
   return {
     id: "guess",
-    name: "凌雪密令局",
+    name: "凌雪对印",
     menu: "四位暗号，句句都得对上。",
     description: "你在凌雪阁据点外对接暗号。每次试探都会得到回音，逐步逼近真正的四位密令。",
     rules: "输入 4 位不重复数字。A 代表数字和位置都对，B 代表数字对但位置错。看到 4A0B 就是暗号对上了。",

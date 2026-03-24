@@ -96,7 +96,6 @@ export function createMoleGame(context) {
         <circle cx="111" cy="86" r="3" fill="${variant.accent}" opacity="0.75"/>
         <path d="M82 92 Q90 98 98 92" fill="none" stroke="#7b4f45" stroke-width="3.5" stroke-linecap="round"/>
         <path d="M76 88 L60 82 M76 92 L58 92 M104 88 L120 82 M104 92 L122 92" stroke="#f3eee8" stroke-width="2.5" stroke-linecap="round"/>
-        <ellipse cx="90" cy="146" rx="58" ry="18" fill="rgba(0,0,0,0.14)"/>
       </svg>
     `;
     return encodeSvg(svg);
@@ -104,6 +103,7 @@ export function createMoleGame(context) {
 
   function renderMole() {
     const variants = shuffleArray(moleVariants);
+    playAreaEl.classList.add("mole-play-area");
     playAreaEl.innerHTML = `
       <div class="target-grid">
         ${Array.from({ length: 25 }, (_, index) => {
@@ -125,7 +125,20 @@ export function createMoleGame(context) {
     `;
   }
 
+  function renderMoleIntro() {
+    playAreaEl.classList.remove("mole-play-area");
+    playAreaEl.innerHTML = `
+      <div class="helper-card">
+        <div>
+          <strong>万花点穴</strong>
+          <p>开始后会展开二十五方练针台，哪里冒头点哪里，三十秒内尽量多点。</p>
+        </div>
+      </div>
+    `;
+  }
+
   function stopMole() {
+    playAreaEl.classList.remove("mole-play-area");
     const state = store.gameData.mole;
     if (state && Array.isArray(state.slots)) {
       state.slots.forEach((slot) => {
@@ -317,11 +330,11 @@ export function createMoleGame(context) {
 
   return {
     id: "mole",
-    name: "万花拍穴局",
+    name: "万花点穴",
     menu: "等团太久就先打两只。",
     description: "30 秒刷怪窗口，哪里冒头点哪里。每一锤都不需要思考，只需要抢。",
     rules: "目标出现就点，30 秒结束，越到后面越快。",
-    init: renderMole,
+    init: renderMoleIntro,
     start: startMole,
     stop: stopMole
   };

@@ -203,7 +203,7 @@ export function createLaneGame(context) {
 
   return {
     id: "lane",
-    name: "五行接玉阵",
+    name: "流光接玉",
     menu: "ASD 守门，纯靠反应。",
     description: "三条轨道随机下落，按下对应按键接住掉落目标。",
     rules: "按 A S D，或点击对应轨道，在目标进入接球区时接住它。",

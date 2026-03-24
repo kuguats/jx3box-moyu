@@ -14,6 +14,7 @@ const TUBE_CAPACITY = 4;
 const ANIMATION_DURATION = 560;
 const SORT_SLOT_HEIGHT = 60;
 const SORT_SLOT_GAP = 10;
+const POUR_ITEM_STAGGER = 54;
 
 const SORT_FRUITS = [
   { id: "lantern", label: "灯笼", base: "#df4e40", top: "#ffd579", accent: "#7c2218" },
@@ -76,6 +77,24 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+function easeInOutCubic(progress) {
+  if (progress < 0.5) return 4 * progress * progress * progress;
+  return 1 - ((-2 * progress + 2) ** 3) / 2;
+}
+
+function getQuadraticPoint(start, control, end, progress) {
+  const inverse = 1 - progress;
+  return inverse * inverse * start + 2 * inverse * progress * control + progress * progress * end;
+}
+
+function getQuadraticTangent(start, control, end, progress) {
+  return 2 * (1 - progress) * (control - start) + 2 * progress * (end - control);
+}
+
+function getPourAnimationDuration(moved) {
+  return ANIMATION_DURATION + Math.max(0, moved - 1) * POUR_ITEM_STAGGER;
+}
+
 export function createSortGame(context) {
   const {
     store,
@@ -100,6 +119,12 @@ export function createSortGame(context) {
 
   function cloneBoard(board) {
     return board.map((tube) => [...tube]);
+  }
+
+  function moveEmptyTubesToEnd(board) {
+    const filledTubes = board.filter((tube) => tube.length > 0);
+    const emptyTubes = board.filter((tube) => tube.length === 0);
+    return [...filledTubes, ...emptyTubes];
   }
 
   function serializeBoard(board) {
@@ -202,7 +227,7 @@ export function createSortGame(context) {
       }
       const mixedTubeCount = board.filter((tube) => tube.length > 1 && new Set(tube).size > 1).length;
       const emptyTubeCount = board.filter((tube) => tube.length === 0).length;
-      if (!isSolved(board) && mixedTubeCount >= 8 && emptyTubeCount === 2) return board;
+      if (!isSolved(board) && mixedTubeCount >= 8 && emptyTubeCount === 2) return moveEmptyTubesToEnd(board);
     }
 
     const items = SORT_FRUITS.flatMap((item) => Array.from({ length: TUBE_CAPACITY }, () => item.id));
@@ -216,7 +241,7 @@ export function createSortGame(context) {
     }
     board.push([]);
     board.push([]);
-    return board;
+    return moveEmptyTubesToEnd(board);
   }
 
   function getTubeClassNames(sortState, tube, tubeIndex) {
@@ -235,11 +260,11 @@ export function createSortGame(context) {
 
   function renderSortBoard() {
     const sortState = store.gameData.sort;
-    if (!sortState || !sortState.running) {
+    if (!sortState) {
       playAreaEl.innerHTML = `
         <div class="helper-card">
           <div>
-            <strong>剑心归匣</strong>
+            <strong>名器归匣</strong>
             <p>点击源容器，再点击目标容器。只能移动顶部连续相同信物，目标必须为空管或顶部同类信物。</p>
           </div>
         </div>
@@ -256,8 +281,11 @@ export function createSortGame(context) {
           </div>
           <div class="sort-side-panel">
             <div class="sort-actions">
-              <button class="sort-undo-button" type="button" data-sort-action="undo" ${sortState.history.length === 0 || sortState.animating ? "disabled" : ""}>
-                撤销一步
+              <button class="sort-undo-button" type="button" data-sort-action="restart" ${sortState.animating ? "disabled" : ""}>
+                重开
+              </button>
+              <button class="sort-undo-button" type="button" data-sort-action="undo" ${sortState.history.length === 0 || sortState.animating || !sortState.running || sortState.completed ? "disabled" : ""}>
+                撤销
               </button>
             </div>
           </div>
@@ -266,7 +294,7 @@ export function createSortGame(context) {
           ${sortState.board.map((tube, tubeIndex) => {
             const visibleTube = getVisibleTube(sortState, tube, tubeIndex);
             return `
-              <button class="${getTubeClassNames(sortState, tube, tubeIndex)}" data-tube-index="${tubeIndex}" aria-label="锦匣 ${tubeIndex + 1}" ${sortState.animating ? "disabled" : ""}>
+              <button class="${getTubeClassNames(sortState, tube, tubeIndex)}" data-tube-index="${tubeIndex}" aria-label="锦匣 ${tubeIndex + 1}" ${sortState.animating || !sortState.running || sortState.completed ? "disabled" : ""}>
                 <div class="sort-tube-inner">
                   ${Array.from({ length: TUBE_CAPACITY }, (_, slotIndex) => {
                     const itemId = visibleTube[slotIndex];
@@ -285,17 +313,49 @@ export function createSortGame(context) {
     playAreaEl.querySelectorAll("[data-tube-index]").forEach((button) => {
       button.addEventListener("click", () => handleTubeClick(Number(button.dataset.tubeIndex)));
     });
+    const restartButton = playAreaEl.querySelector('[data-sort-action="restart"]');
+    if (restartButton) restartButton.addEventListener("click", handleRestart);
     const undoButton = playAreaEl.querySelector('[data-sort-action="undo"]');
     if (undoButton) undoButton.addEventListener("click", handleUndo);
   }
 
   function buildMovingFruitMarkup(itemId, moved) {
     const item = getFruitById(itemId);
-    return Array.from({ length: moved }, () => `<span class="sort-fruit-slot" data-fruit="${item.id}" aria-label="${item.label}"><img class="sort-fruit-image" src="${item.iconUrl}" alt="" /></span>`).join("");
+    return Array.from({ length: moved }, (_, index) => `
+      <div class="sort-transfer-item" data-move-index="${index}">
+        <span class="sort-fruit-slot" data-fruit="${item.id}" aria-label="${item.label}">
+          <img class="sort-fruit-image" src="${item.iconUrl}" alt="" />
+        </span>
+      </div>
+    `).join("");
+  }
+
+  function getUndoMove(snapshot, board) {
+    if (snapshot.move?.moved) return snapshot.move;
+    let fromIndex = -1;
+    let toIndex = -1;
+    let moved = 0;
+    for (let index = 0; index < board.length; index += 1) {
+      const delta = board[index].length - snapshot.board[index].length;
+      if (delta > 0) {
+        fromIndex = index;
+        moved = delta;
+      } else if (delta < 0) {
+        toIndex = index;
+      }
+    }
+    if (fromIndex === -1 || toIndex === -1 || moved <= 0) return null;
+    const fruitId = board[fromIndex][board[fromIndex].length - 1];
+    if (!fruitId) return null;
+    return {
+      from: toIndex,
+      to: fromIndex,
+      moved,
+      fruitId
+    };
   }
 
   function measurePourAnimation(board, fromIndex, toIndex, moved) {
-    const playAreaRect = playAreaEl.getBoundingClientRect();
     const sourceButton = playAreaEl.querySelector(`[data-tube-index="${fromIndex}"]`);
     const targetButton = playAreaEl.querySelector(`[data-tube-index="${toIndex}"]`);
     if (!sourceButton || !targetButton) return null;
@@ -304,51 +364,103 @@ export function createSortGame(context) {
     if (!sourceSlot || !targetInner) return null;
     const sourceRect = sourceSlot.getBoundingClientRect();
     const targetRect = targetInner.getBoundingClientRect();
-    const stackHeight = moved * (SORT_SLOT_HEIGHT + SORT_SLOT_GAP) - SORT_SLOT_GAP;
-    const startX = sourceRect.left - playAreaRect.left;
-    const startY = sourceRect.top - playAreaRect.top - Math.max(0, stackHeight - sourceRect.height);
-    const endX = targetRect.left - playAreaRect.left + (targetRect.width - sourceRect.width) / 2;
-    const endY = targetRect.bottom - playAreaRect.top - 20 - ((board[toIndex].length + moved) * (SORT_SLOT_HEIGHT + SORT_SLOT_GAP) - SORT_SLOT_GAP);
-    const liftY = Math.min(startY, targetRect.top - playAreaRect.top) - 42;
+    const startX = sourceRect.left;
+    const startY = sourceRect.top;
+    const endX = targetRect.left + (targetRect.width - sourceRect.width) / 2;
+    const endY = targetRect.bottom - 20 - ((board[toIndex].length + moved) * (SORT_SLOT_HEIGHT + SORT_SLOT_GAP) - SORT_SLOT_GAP);
+    const distanceX = Math.abs(endX - startX);
+    const distanceY = Math.abs(endY - startY);
+    const arcHeight = clamp(Math.max(48, distanceX * 0.18, distanceY * 0.28), 48, 124);
+    const liftY = Math.min(startY, endY) - arcHeight;
     return {
       fromX: startX,
       fromY: startY,
       toX: endX,
       toY: endY,
       liftY,
-      horizontalDistance: endX - startX,
-      dropDistance: endY - liftY,
       width: sourceRect.width,
-      height: stackHeight
+      height: moved * (SORT_SLOT_HEIGHT + SORT_SLOT_GAP) - SORT_SLOT_GAP,
+      itemWidth: sourceRect.width,
+      itemHeight: sourceRect.height,
+      slotStep: sourceRect.height + SORT_SLOT_GAP,
+      splashX: endX + sourceRect.width / 2,
+      splashY: targetRect.bottom - 10
     };
   }
 
   function playPourAnimation(itemId, moved, flight) {
-    if (!flight) return;
+    if (!flight) return () => {};
+    const totalDuration = getPourAnimationDuration(moved);
     const overlay = document.createElement("div");
     overlay.className = "sort-transfer-overlay";
-    overlay.style.setProperty("--from-x", `${flight.fromX}px`);
-    overlay.style.setProperty("--from-y", `${flight.fromY}px`);
-    overlay.style.setProperty("--to-x", `${flight.toX}px`);
-    overlay.style.setProperty("--to-y", `${flight.toY}px`);
-    overlay.style.setProperty("--lift-y", `${flight.liftY}px`);
-    overlay.style.setProperty("--horizontal-distance", `${flight.horizontalDistance}px`);
-    overlay.style.setProperty("--drop-distance", `${flight.dropDistance}px`);
-    overlay.style.setProperty("--overlay-width", `${flight.width}px`);
-    overlay.style.setProperty("--overlay-height", `${flight.height}px`);
-    overlay.style.setProperty("--overlay-duration", `${ANIMATION_DURATION}ms`);
+    overlay.style.setProperty("--overlay-duration", `${totalDuration}ms`);
+    overlay.style.setProperty("--splash-x", `${flight.splashX}px`);
+    overlay.style.setProperty("--splash-y", `${flight.splashY}px`);
     overlay.innerHTML = `<div class="sort-transfer-stack">${buildMovingFruitMarkup(itemId, moved)}</div><span class="sort-transfer-splash" aria-hidden="true"></span>`;
-    playAreaEl.appendChild(overlay);
-    requestAnimationFrame(() => overlay.classList.add("active"));
-    queueTimer(() => overlay.remove(), ANIMATION_DURATION + 60);
+    document.body.appendChild(overlay);
+    Array.from(overlay.querySelectorAll(".sort-transfer-item")).forEach((itemEl, index) => {
+      itemEl.style.width = `${flight.itemWidth}px`;
+      itemEl.style.height = `${flight.itemHeight}px`;
+      itemEl.style.transform = `translate(${flight.fromX}px, ${flight.fromY + index * flight.slotStep}px)`;
+    });
+    overlay.classList.add("active");
+    const movingItems = Array.from(overlay.querySelectorAll(".sort-transfer-item"));
+    const startTime = performance.now();
+    const step = (now) => {
+      if (!overlay.isConnected) return;
+      const elapsed = now - startTime;
+      let active = false;
+      movingItems.forEach((itemEl, index) => {
+        const launchOffset = index * POUR_ITEM_STAGGER;
+        const itemElapsed = clamp(elapsed - launchOffset, 0, ANIMATION_DURATION);
+        const linearProgress = clamp(itemElapsed / ANIMATION_DURATION, 0, 1);
+        const progress = easeInOutCubic(linearProgress);
+        const startX = flight.fromX;
+        const startY = flight.fromY + index * flight.slotStep;
+        const endX = flight.toX;
+        const endY = flight.toY + index * flight.slotStep;
+        const controlX = (startX + endX) / 2;
+        const controlY = flight.liftY + Math.min(index * 6, 18);
+        const currentX = getQuadraticPoint(startX, controlX, endX, progress);
+        const currentY = getQuadraticPoint(startY, controlY, endY, progress);
+        const tangentX = getQuadraticTangent(startX, controlX, endX, progress);
+        const tangentY = getQuadraticTangent(startY, controlY, endY, progress);
+        const angle = clamp(Math.atan2(tangentY, tangentX) * (180 / Math.PI) * 0.18, -8, 8);
+        const scale = 1 + Math.sin(progress * Math.PI) * 0.02;
+        itemEl.style.transform = `translate(${currentX}px, ${currentY}px) rotate(${angle}deg) scale(${scale})`;
+        if (elapsed < launchOffset + ANIMATION_DURATION) active = true;
+      });
+      if (active) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    queueTimer(() => overlay.remove(), totalDuration);
+    return () => {
+      if (overlay.isConnected) overlay.remove();
+    };
+  }
+
+  function handleRestart() {
+    const sortState = store.gameData.sort;
+    if (!sortState || sortState.animating) return;
+    sortState.running = true;
+    sortState.completed = false;
+    sortState.board = cloneBoard(sortState.initialBoard);
+    sortState.selectedTube = -1;
+    sortState.history = [];
+    sortState.animation = null;
+    sortState.animating = false;
+    setScore(0);
+    setStatus("重开");
+    renderSortBoard();
   }
 
   function finishSort(sortState) {
     sortState.running = false;
+    sortState.completed = true;
     sortState.selectedTube = -1;
     sortState.animating = false;
     sortState.animation = null;
-    setStatus("归匣完成");
+    setStatus("完成");
     updateBestIfNeeded(store.currentScore, true);
     renderSortBoard();
     showToast(`江湖信物已归匣，共用了 ${store.currentScore} 步。`);
@@ -359,7 +471,9 @@ export function createSortGame(context) {
     sortState.selectedTube = -1;
     sortState.animating = false;
     sortState.animation = null;
+    sortState.completed = snapshot.completed === true;
     if (snapshot.running === false) sortState.running = false;
+    else sortState.running = true;
     setScore(snapshot.score);
   }
 
@@ -367,10 +481,32 @@ export function createSortGame(context) {
     const sortState = store.gameData.sort;
     if (!sortState || !sortState.running || sortState.animating || !sortState.history.length) return;
     const snapshot = sortState.history.pop();
-    restoreSnapshot(sortState, snapshot);
-    sortState.running = true;
-    setStatus("已撤销上一步");
+    const undoMove = getUndoMove(snapshot, sortState.board);
+    if (!undoMove) {
+      restoreSnapshot(sortState, snapshot);
+      sortState.running = true;
+      setStatus("已撤销");
+      renderSortBoard();
+      return;
+    }
+    const flight = measurePourAnimation(sortState.board, undoMove.to, undoMove.from, undoMove.moved);
+    const animationDuration = getPourAnimationDuration(undoMove.moved);
+    sortState.animating = true;
+    sortState.animation = { from: undoMove.to, to: undoMove.from, moved: undoMove.moved, fruitId: undoMove.fruitId };
+    sortState.selectedTube = -1;
+    setStatus("撤销中");
+    const stopAnimation = playPourAnimation(undoMove.fruitId, undoMove.moved, flight);
     renderSortBoard();
+    queueTimer(() => {
+      const activeState = store.gameData.sort;
+      if (!activeState) return;
+      stopAnimation();
+      restoreSnapshot(activeState, snapshot);
+      activeState.running = true;
+      setStatus("已撤销");
+      renderSortBoard();
+    }, animationDuration);
+    return;
   }
 
   function handleTubeClick(tubeIndex) {
@@ -379,17 +515,17 @@ export function createSortGame(context) {
     const board = sortState.board;
     if (sortState.selectedTube === -1) {
       if (!board[tubeIndex].length) {
-        setStatus("空容器不能作为源位置");
+        setStatus("不能选空");
         return;
       }
       sortState.selectedTube = tubeIndex;
-      setStatus("已选中源容器");
+      setStatus("已选中");
       renderSortBoard();
       return;
     }
     if (sortState.selectedTube === tubeIndex) {
       sortState.selectedTube = -1;
-      setStatus("已取消选择");
+      setStatus("已取消");
       renderSortBoard();
       return;
     }
@@ -400,49 +536,62 @@ export function createSortGame(context) {
       if (board[tubeIndex].length && board[sourceIndex].length) {
         const sourceTop = board[sourceIndex][board[sourceIndex].length - 1];
         const targetTop = board[tubeIndex][board[tubeIndex].length - 1];
-        setStatus(sourceTop !== targetTop ? "目标容器顶部信物不同" : "目标容器容量不足");
+        setStatus(sourceTop !== targetTop ? "类型不同" : "已满");
       } else {
-        setStatus("这次移动无效");
+        setStatus("无效");
       }
+      sortState.selectedTube = tubeIndex;
+      renderSortBoard();
       return;
     }
-    sortState.history.push({ board: cloneBoard(board), score: store.currentScore, running: sortState.running });
+    sortState.history.push({
+      board: cloneBoard(board),
+      score: store.currentScore,
+      running: sortState.running,
+      completed: sortState.completed,
+      move: { from: sourceIndex, to: tubeIndex, moved, fruitId: movingItemId }
+    });
     const flight = measurePourAnimation(board, sourceIndex, tubeIndex, moved);
+    const animationDuration = getPourAnimationDuration(moved);
     sortState.animating = true;
     sortState.animation = { from: sourceIndex, to: tubeIndex, moved, fruitId: movingItemId };
     sortState.selectedTube = -1;
-    setStatus(`正在归位 ${moved} 个信物`);
+    setStatus("归位中");
+    const stopAnimation = playPourAnimation(movingItemId, moved, flight);
     renderSortBoard();
-    playPourAnimation(movingItemId, moved, flight);
     queueTimer(() => {
       const activeState = store.gameData.sort;
       if (!activeState || !activeState.running) return;
+      stopAnimation();
       const applied = pourBetween(activeState.board, sourceIndex, tubeIndex);
       activeState.animating = false;
       activeState.animation = null;
       if (!applied) {
-        setStatus("移动失败");
+        setStatus("失败");
         renderSortBoard();
         return;
       }
       setScore(store.currentScore + 1);
-      setStatus(`归位 ${applied} 个信物`);
+      setStatus("已归位");
       renderSortBoard();
       if (isSolved(activeState.board)) finishSort(activeState);
-    }, ANIMATION_DURATION);
+    }, animationDuration);
   }
 
   function startSort() {
+    const initialBoard = generatePuzzle();
     store.gameData.sort = {
       running: true,
-      board: generatePuzzle(),
+      board: cloneBoard(initialBoard),
+      initialBoard,
       selectedTube: -1,
       history: [],
+      completed: false,
       animating: false,
       animation: null
     };
     setScore(0);
-    setStatus("归匣中");
+    setStatus("归匣");
     setTimeDisplay("--");
     renderSortBoard();
   }
@@ -453,7 +602,7 @@ export function createSortGame(context) {
 
   return {
     id: "sort",
-    name: "剑心归匣",
+    name: "名器归匣",
     menu: "整理江湖信物，让同类归于一匣。",
     description: "以剑三江湖物件为主题的排序玩法。点击源容器，再点击目标容器，把顶部连续同类信物移过去，全部归类即可通关。",
     rules: "点击源容器，再点击目标容器。只有顶部连续相同信物可以移动，目标可以是空容器或顶部同类信物，所有非空容器装满且同类即可通关。",

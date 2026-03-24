@@ -138,7 +138,7 @@ export function createStackGame(context) {
   function renderStack() {
     const stackState = store.gameData.stack;
     if (!stackState || !stackState.running) {
-      playAreaEl.innerHTML = `<div class="helper-card"><div><strong>江湖爆牌</strong><p>开局会生成牌盘。先选一个牌块，再点上下左右相邻牌块换位；只有换位后连成 3 个及以上，才会真正触发消除。</p></div></div>`;
+      playAreaEl.innerHTML = `<div class="helper-card"><div><strong>机巧连环</strong><p>开局会生成牌盘。先选一个牌块，再点上下左右相邻牌块换位；只有换位后连成 3 个及以上，才会真正触发消除。</p></div></div>`;
       return;
     }
     const { board, removingIndices: removing = [], droppingIndices: dropping = {}, selectedIndex, blastText = "" } = stackState;
@@ -397,7 +397,7 @@ export function createStackGame(context) {
 
   return {
     id: "stack",
-    name: "江湖爆牌局",
+    name: "机巧连环",
     menu: "挪动江湖杂宝，连成一线就能清场。",
     description: "江湖杂宝版三消。先点一个牌块，再点相邻牌块交换；只有换位后真的能连成线，牌块才会落定并继续连锁消除，总共只有 50 次有效换位机会。",
     rules: "先选一个牌块，再点上下左右相邻牌块交换。只有交换后形成 3 个及以上横向或纵向连线，才会触发消除。",
